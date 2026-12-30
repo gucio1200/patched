@@ -1,0 +1,54 @@
+name: Publish Image
+run-name: Publish ${{ inputs.image }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      image:
+        description: Full name of the image with its tag
+        required: true
+        type: string
+      digest:
+        description: Digest of the image
+        required: true
+        type: string
+      base:
+        description: Image that was patched, pinned by its digest
+        required: true
+        type: string
+      file:
+        description: File of the release handover with the new layers
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  publish:
+    name: Publish Image
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Put the new layers on the base image and push it
+        shell: bash
+        env:
+          IMAGE: ${{ inputs.image }}
+          DIGEST: ${{ inputs.digest }}
+          BASE: ${{ inputs.base }}
+          FILE: ${{ inputs.file }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prefix="ghcr.io/${GITHUB_REPOSITORY,,}/"
+          digest='sha256:[0-9a-f]{64}'
+          if [[ "$IMAGE" != "$prefix"?*:?* || ! "$DIGEST" =~ ^$digest$ || ! "$BASE" =~ @$digest$ || ! "$FILE" =~ ^[a-z0-9]+\.tar$ ]]; then
+            echo "::error::The inputs must be an image under $prefix, its digest, a base image with a digest and a file of the release handover"
+            exit 1
+          fi
+          skopeo copy --retry-times 3 "docker://$BASE" dir:image
+          gh release download handover --repo "$GITHUB_REPOSITORY" --pattern "$FILE" --output - | tar --extract --directory image
+          sha256sum --check <<< "${DIGEST#sha256:}  image/manifest.json"
+          skopeo login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GH_TOKEN"
+          skopeo copy --retry-times 3 --preserve-digests dir:image "docker://$IMAGE"

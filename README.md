@@ -12,6 +12,6 @@ ghcr.io/gucio1200/patched/<registry>/<path>:<tag>-patched
 
 ## How they are made
 
-The operator runs in Kubernetes. When no newer upstream build fixes a deployed image, it updates the OS packages of that image with [Copa](https://github.com/project-copacetic/copacetic), pushes the result under the name above and opens a pull request that pins its digest.
+The operator runs in Kubernetes. When no newer upstream build fixes a deployed image, it updates the OS packages of that image there with [Copa](https://github.com/project-copacetic/copacetic), adds the new layers as a file to the release `handover` and starts the workflow [Publish Image](.github/workflows/publish-image.yaml). The workflow puts the layers on the upstream image and pushes the result under the name above. The operator then opens a pull request that pins its digest.
 
-Before the first push of an image it starts the workflow [Create Package](.github/workflows/create-package.yaml), which pushes an empty image with the tag `empty`. A package created by a workflow of this repository is public from the start.
+A patched image keeps every layer of the upstream image and gets one or two more with the updated packages. The files of the release are removed after a day.
