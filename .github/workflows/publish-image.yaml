@@ -47,8 +47,8 @@ jobs:
             echo "::error::The inputs must be an image under $prefix, its digest, a base image with a digest and a file of the release handover"
             exit 1
           fi
-          skopeo copy "docker://$BASE" dir:image
+          skopeo copy --retry-times 3 "docker://$BASE" dir:image
           gh release download handover --repo "$GITHUB_REPOSITORY" --pattern "$FILE" --output - | tar --extract --directory image
           sha256sum --check <<< "${DIGEST#sha256:}  image/manifest.json"
           skopeo login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GH_TOKEN"
-          skopeo copy --preserve-digests dir:image "docker://$IMAGE"
+          skopeo copy --retry-times 3 --preserve-digests dir:image "docker://$IMAGE"
