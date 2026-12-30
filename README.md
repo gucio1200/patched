@@ -1,6 +1,6 @@
 # patched
 
-Container images patched by the [remediator](https://github.com/gucio1200/remediator) operator.
+Container images with updated OS packages, built by the [remediator](https://github.com/gucio1200/remediator) operator.
 
 ## Naming
 
@@ -12,10 +12,6 @@ ghcr.io/gucio1200/patched/<registry>/<path>:<tag>-patched
 
 ## How they are made
 
-The remediator operator runs in Kubernetes. When no newer upstream build fixes a deployed image, it patches the image with [Copa](https://github.com/project-copacetic/copacetic), publishes it under the name above and signs it keyless with [cosign](https://github.com/sigstore/cosign).
+The operator runs in Kubernetes. When no newer upstream build fixes a deployed image, it updates the OS packages of that image with [Copa](https://github.com/project-copacetic/copacetic), pushes the result under the name above and opens a pull request that pins its digest.
 
-```sh
-cosign verify ghcr.io/gucio1200/patched/<registry>/<path>:<tag>-patched \
-  --certificate-identity-regexp '^https://github\.com/gucio1200/' \
-  --certificate-oidc-issuer https://token.actions.githubusercontent.com
-```
+Before the first push of an image it starts the workflow [Create Package](.github/workflows/create-package.yaml), which pushes an empty image with the tag `empty`. A package created by a workflow of this repository is public from the start.
